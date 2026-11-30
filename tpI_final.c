@@ -29,7 +29,7 @@ static size_t cb(char *data, size_t size, size_t nmemb, void *clientp)
 	return realsize;
 }
 
-int obtenerDato(char *json, char *clave, char *destino, int capacidad)
+int obtenerDato(char *json, char *clave, char *destino, int capacidad) // busca el valor asociado a una clave dentro de una cadena con formato JSON
 {
 	char *ubicacion = strstr(json, clave);
 	
@@ -62,7 +62,7 @@ int obtenerDato(char *json, char *clave, char *destino, int capacidad)
 	return 1;
 }
 
-void registrarMensaje(char nombre[], char mensaje[])
+void registrarMensaje(char nombre[], char mensaje[])// registra en un archivo el nombre del usuario, su mensaje y la fecha y hora
 {
 	FILE *archivo;
 	time_t ahora;
@@ -84,8 +84,8 @@ void registrarMensaje(char nombre[], char mensaje[])
 int main(int argc, char *argv[]){
 	
 	char api_url[512];
-	char update_id_str[64];
-	long update_id = 0;
+	char update_id_str[64]; // almacena el identificador de actualización recibido como texto
+	long update_id = 0;		// guarda el identificador numérico de la última actualización procesada
 	char chat_id[64];
 	char nombre[128];
 	char mensaje[512];
@@ -116,15 +116,15 @@ int main(int argc, char *argv[]){
 	fclose(archivo);
 	printf("Token leido correctamente.\n");
 	
-	CURLcode res;
-	CURL *curl = curl_easy_init();
+	CURLcode res;						// variable que almacena el resultado de las operaciones de libcurl
+	CURL *curl = curl_easy_init();		// inicializa una sesión de libcurl para realizar peticiones HTTP
 	
 	if (curl == NULL) {
 		printf("No se pudo inicializar libcurl.\n");
 		return 1;
 	}
 	
-	while (1) {
+	while (1) {							// inicia un bucle infinito para que el bot consulte Telegram continuamente
 		struct memory chunk = {0};
 		
 		snprintf(api_url, sizeof(api_url),
@@ -135,7 +135,7 @@ int main(int argc, char *argv[]){
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, cb);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)&chunk);
 		
-		res = curl_easy_perform(curl);
+		res = curl_easy_perform(curl); 	// ejecuta la petición HTTP y espera la respuesta de Telegram
 		if (res != CURLE_OK)
 			printf("Error: %s (codigo %d)\n", curl_easy_strerror(res), res);
 		
@@ -143,7 +143,7 @@ int main(int argc, char *argv[]){
 			printf("%s\n", chunk.response);
 			
 			if (obtenerDato(chunk.response, "update_id", update_id_str, sizeof(update_id_str))) {
-				update_id = atol(update_id_str) + 1;
+				update_id = atol(update_id_str) + 1;			// convierte el identificador a número y suma 1 para consultar la siguiente actualización
 			}
 		}
 		
@@ -169,7 +169,7 @@ int main(int argc, char *argv[]){
 			
 			registrarMensaje(nombre, mensaje);
 			
-			respuesta[0] = '\0';
+			respuesta[0] = '\0';		// inicializa la respuesta como una cadena vacia
 			
 			if (strstr(mensaje, "hola") != NULL ||
 				strstr(mensaje, "Hola") != NULL ||
@@ -185,8 +185,8 @@ int main(int argc, char *argv[]){
 			}
 			if (respuesta[0] != '\0') {
 				
-				char *texto_codificado = curl_easy_escape(curl, respuesta, 0);
-				struct memory envio = {0};
+				char *texto_codificado = curl_easy_escape(curl, respuesta, 0);		// codifica el texto para que pueda incluirse correctamente dentro de una URL
+				struct memory envio = {0};											// crea otra estructura para almacenar la respuesta que devuelva Telegram al enviar el mensaje
 				
 				if (texto_codificado != NULL) {
 					
